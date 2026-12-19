@@ -4,41 +4,58 @@
 -->
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bencrypt Benchmark</title>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/js-sha3@0.9.3/src/sha3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/argon2-browser@1.18.0/dist/argon2-bundled.min.js"></script>
-    <script type="module">import {x448, ed448} from 'https://esm.sh/@noble/curves@1.4.0/ed448';window.noble = {x448, ed448};</script>
-    
+    <script
+        type="module">import { x448, ed448 } from 'https://esm.sh/@noble/curves@1.4.0/ed448'; window.noble = { x448, ed448 };</script>
+
     <style>
-        body { font-family: monospace; padding: 20px; background-color: #121212; color: #e0e0e0; }
-        #console { 
-            background-color: #1e1e1e; 
-            color: #d4d4d4; 
-            padding: 15px; 
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background-color: #121212;
+            color: #e0e0e0;
+        }
+
+        #console {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
             border: 1px solid #333;
-            border-radius: 5px; 
-            white-space: pre-wrap; 
+            border-radius: 5px;
+            white-space: pre-wrap;
             min-height: 500px;
             font-size: 14px;
             overflow-y: auto;
         }
-        button { 
-            padding: 10px 20px; 
-            font-size: 16px; 
-            cursor: pointer; 
-            background-color: #007acc; 
-            color: white; 
-            border: none; 
-            border-radius: 4px; 
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007acc;
+            color: white;
+            border: none;
+            border-radius: 4px;
         }
-        button:hover { background-color: #005f9e; }
-        button:disabled { background-color: #444; cursor: not-allowed; }
+
+        button:hover {
+            background-color: #005f9e;
+        }
+
+        button:disabled {
+            background-color: #444;
+            cursor: not-allowed;
+        }
     </style>
 </head>
+
 <body>
 
     <h1>Bencrypt Benchmarks (Browser)</h1>
@@ -48,17 +65,17 @@
 
     <script type="module">
         import {
-            Random, SHA3256, SHA3512, HashMaster, SymMaster, AsymMaster
+            Random, Clear, MacMaster, HashMaster, SymMaster, AsymMaster
         } from '../Bencrypt.js';
-        
+
         window.Bencrypt = {
-            Random, SHA3256, SHA3512, HashMaster, SymMaster, AsymMaster
+            Random, Clear, MacMaster, HashMaster, SymMaster, AsymMaster
         };
     </script>
 
     <script>
         const consoleDiv = document.getElementById('console');
-        
+
         function log(msg) {
             consoleDiv.textContent += msg + "\n";
             consoleDiv.scrollTop = consoleDiv.scrollHeight;
@@ -93,31 +110,46 @@
 
                 // ===== 1. Basic Functions =====
                 log("\n===== Basic Functions =====");
-                const p = [100 * 1048576, 100 * 1048576, 100 * 1048576]; // 100 MiB
-                
+                const basicSize = 100 * 1048576; // 100 MiB
+
                 let start = performance.now();
-                for (let i = 0; i < p[0] / 32768; i++) {
+                for (let i = 0; i < basicSize / 32768; i++) {
                     window.Bencrypt.Random(32768); // 32 KiB limit
                 }
                 let end = performance.now();
-                log(`RandGen: ${fmt_speed(p[0], end - start)}`);
+                log(`RandGen: ${fmt_speed(basicSize, end - start)}`);
                 await sleep(50);
 
-                let data = new Uint8Array(p[1]);
+                let data = new Uint8Array(basicSize);
                 start = performance.now();
-                window.Bencrypt.SHA3256(data);
+                window.Bencrypt.Clear(data);
                 end = performance.now();
-                log(`SHA3256: ${fmt_speed(p[1], end - start)}`);
+                log(`Clear: ${fmt_speed(basicSize, end - start)}`);
                 await sleep(50);
 
-                data = new Uint8Array(p[2]);
-                start = performance.now();
-                window.Bencrypt.SHA3512(data);
-                end = performance.now();
-                log(`SHA3512: ${fmt_speed(p[2], end - start)}`);
-                await sleep(50);
+                // ===== 2. Mac Functions =====
+                log("\n===== Mac Functions =====");
+                const macSize = 100 * 1048576; // 100 MiB
+                const macKey = new TextEncoder().encode("0123456789ABCDEF");
+                data = new Uint8Array(macSize).fill(0x30);
+                const algos_m = ["sha3256", "sha3512"];
 
-                // ===== 2. Hash Functions =====
+                for (let algo of algos_m) {
+                    let w = new window.Bencrypt.MacMaster(algo);
+                    start = performance.now();
+                    w.Hash(data);
+                    end = performance.now();
+                    log(`${algo}: ${fmt_speed(macSize, end - start)}`);
+                    await sleep(50);
+
+                    start = performance.now();
+                    w.HMAC(macKey, data);
+                    end = performance.now();
+                    log(`${algo}: ${fmt_speed(macSize, end - start)}`);
+                    await sleep(50);
+                }
+
+                // ===== 3. Hash Functions =====
                 log("\n===== Hash Functions =====");
                 const algos_h = ["sha3", "arg2low", "arg2st"];
                 const iters_h = [100000, 5, 5];
@@ -135,7 +167,7 @@
                     await sleep(50);
                 }
 
-                // ===== 3. Symmetric Functions =====
+                // ===== 4. Symmetric Functions =====
                 log("\n===== Symmetric Functions =====");
                 const symSize = 512 * 1048576; // 512 MiB
                 let symData;
@@ -161,7 +193,7 @@
                     }
                 }
 
-                // ===== 4. Asymmetric Functions =====
+                // ===== 5. Asymmetric Functions =====
                 log("\n===== Asymmetric Functions =====");
                 const algos_a = ["ecc1", "pqc1"];
                 const iters_g = [20, 20];
@@ -170,7 +202,7 @@
 
                 for (let i = 0; i < algos_a.length; i++) {
                     let w = new window.Bencrypt.AsymMaster(algos_a[i]);
-                    
+
                     // GenKey Test
                     start = performance.now();
                     for (let j = 0; j < iters_g[i]; j++) {
@@ -211,4 +243,5 @@
         }
     </script>
 </body>
+
 </html>

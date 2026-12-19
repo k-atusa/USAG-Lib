@@ -57,7 +57,7 @@
 
     <script type="module">
         import {
-            TestReader, TestWriter, Random, Clear, SHA3256, SHA3512, Masker, HashMaster, SymMaster, AsymMaster
+            TestReader, TestWriter, Random, Clear, Masker, MacMaster, HashMaster, SymMaster, AsymMaster
         } from '../Bencrypt.js';
 
         window.Bencrypt = {
@@ -65,9 +65,8 @@
             "TestWriter": TestWriter,
             "Random": Random,
             "Clear": Clear,
-            "SHA3256": SHA3256,
-            "SHA3512": SHA3512,
             "Masker": Masker,
+            "MacMaster": MacMaster,
             "HashMaster": HashMaster,
             "SymMaster": SymMaster,
             "AsymMaster": AsymMaster
@@ -141,13 +140,10 @@
 
                 // --- 1. Basic function test ---
                 log("testing basic functions...");
-                const data = new TextEncoder().encode("0000");
                 log(toBase64(window.Bencrypt.Random(16)));
                 let shred = new Uint8Array([49, 50, 51, 52, 53, 54]);
                 window.Bencrypt.Clear(shred);
                 log(toBase64(shred));
-                log(toBase64(window.Bencrypt.SHA3256(data))); // pq9wt68/QjUteD6LB1FeQzw9RWadTv7mcFFnJxk7KRs=
-                log(toBase64(window.Bencrypt.SHA3512(data))); // tnjOmGIvYntbNcoej2VvG9M1RdJCtZ8BWjHek4r6OvvmhThbjjzJ/zfYwq+G7r/TGe7WWr20vkGBzULuTzcPYQ==
 
                 // --- 2. Masker Test ---
                 log("\ntesting Masker...");
@@ -162,7 +158,21 @@
                 isReversible = areEqual(mB.XOR(mA.XOR(keyToMask)), keyToMask);
                 log(printPyBool(isReversible));
 
-                // --- 3. HashMaster (pw_store, keygen) ---
+                // --- 3. MacMaster (Hash, HMAC) ---
+                log("\ntesting MacMaster...");
+                const macm = ["sha3256", "sha3512"];
+                const mackey = new TextEncoder().encode("12345678");
+                const macdata = new TextEncoder().encode("0000");
+
+                for (let algo of macm) {
+                    const w = new window.Bencrypt.MacMaster(algo);
+                    log(printPyBool(areEqual(sheet[pos], w.Hash(macdata))));
+                    pos += 1;
+                    log(printPyBool(areEqual(sheet[pos], w.HMAC(mackey, macdata))));
+                    pos += 1;
+                }
+
+                // --- 4. HashMaster (pw_store, keygen) ---
                 log("\ntesting HashMaster...");
                 const hashm = ["sha3", "arg2low", "arg2st"];
                 const pw = new TextEncoder().encode("ABCDABCDABCDABCD");
@@ -177,7 +187,7 @@
                     pos += 1;
                 }
 
-                // --- 4. SymMaster (enbin, enfile) ---
+                // --- 5. SymMaster (enbin, enfile) ---
                 log("\ntesting SymMaster...");
                 const symm = ["gcm1", "gcmx1"];
                 const key = new TextEncoder().encode("0".repeat(32));
@@ -215,7 +225,7 @@
                     log(printPyBool(areEqual(bigdata, twBig2.getValue())));
                 }
 
-                // --- 5. AsymMaster (pubkey, prikey, enc, sign) ---
+                // --- 6. AsymMaster (pubkey, prikey, enc, sign) ---
                 log("\ntesting AsymMaster...");
                 const asymm = ["ecc1", "pqc1"];
                 const plainAsym = new TextEncoder().encode("Hello, world!");

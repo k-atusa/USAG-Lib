@@ -100,5 +100,51 @@ export function Decode64(data, spliter = "") {
 export function NormPW(pw) {
     if (!pw) return new Uint8Array(0);
     const encoder = new TextEncoder();
-    return encoder.encode(pw.normalize('NFC')); 
+    return encoder.encode(pw.normalize('NFC'));
+}
+
+/**
+ * @param {Uint8Array} pw 
+ * @returns 
+ */
+export function ScorePW(pw) {
+    const length = pw.length;
+    if (length === 0) return 0;
+
+    const b0 = pw[0];
+    let scoreN = (b0 & 0xC0) !== 0x80 ? 1 : 0; // count if not utf-8 follower
+    const seen = new Int32Array(8); // 256bit mask
+    seen[b0 >>> 5] |= 1 << (b0 & 31);
+    let scoreU = 1, scoreD = 0;
+
+    if (length > 1) {
+        const b1 = pw[1];
+        if ((b1 & 0xC0) !== 0x80) scoreN++;
+        let idx = b1 >>> 5;
+        let mask = 1 << (b1 & 31);
+        if ((seen[idx] & mask) === 0) {
+            seen[idx] |= mask;
+            scoreU++;
+        }
+        let preB = b1, preD = b1 - b0; // set previous byte and difference
+
+        for (let i = 2; i < length; i++) {
+            const b = pw[i];
+            if ((b & 0xC0) !== 0x80) scoreN++;
+            idx = b >>> 5;
+            mask = 1 << (b & 31);
+            if ((seen[idx] & mask) === 0) {
+                seen[idx] |= mask;
+                scoreU++;
+            }
+            const diff = b - preB;
+            if (diff !== preD) {
+                scoreD += diff === -preD ? 1 : 2;
+            }
+            preB = b;
+            preD = diff;
+        }
+    }
+
+    return (scoreN << 1) + scoreU + scoreD;
 }

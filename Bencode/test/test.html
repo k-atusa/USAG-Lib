@@ -4,26 +4,44 @@
 -->
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test</title>
     <style>
-        body { font-family: monospace; padding: 20px; background-color: #f0f0f0; }
-        #console { 
-            background-color: #1e1e1e; 
-            color: #d4d4d4; 
-            padding: 15px; 
-            border-radius: 5px; 
-            white-space: pre-wrap; 
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+
+        #console {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
             min-height: 300px;
             overflow-y: auto;
         }
-        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
-        .success { color: #4caf50; }
-        .info { color: #569cd6; }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .success {
+            color: #4caf50;
+        }
+
+        .info {
+            color: #569cd6;
+        }
     </style>
 </head>
+
 <body>
     <h1>Library Test</h1>
     <p>test will be executed on your browser</p>
@@ -32,11 +50,12 @@
     <div id="console">Ready...</div>
 
     <script type="module">
-        import {Encode64, Decode64, NormPW} from '../Bencode.js';
+        import { Encode64, Decode64, NormPW, ScorePW } from '../Bencode.js';
         window.Bencode = {
             "Encode64": Encode64,
             "Decode64": Decode64,
-            "NormPW": NormPW
+            "NormPW": NormPW,
+            "ScorePW": ScorePW
         }
     </script>
 
@@ -77,6 +96,12 @@
                 }
                 log(formatBytes(Bencode.NormPW("한글 테스트")))
 
+                const encoder = new TextEncoder();
+                const data2 = ["", "0", "ab", "P@ssw0rd", "한글패스워드"];
+                for (const i of data2) {
+                    log(i + " : " + Bencode.ScorePW(encoder.encode(i))) // 0, 3, 6, 35, 58
+                }
+
             } catch (e) {
                 console.error(e);
                 log(`ERROR: ${e.message}`, "red");
@@ -86,4 +111,5 @@
         }
     </script>
 </body>
+
 </html>

@@ -9,13 +9,10 @@ pos = 0
 
 # basic function test
 print("testing basic functions...")
-data = b"0000"
 print( base64.b64encode(Bencrypt.Random(16)).decode('ascii') )
 shred = bytearray(b"123456")
 Bencrypt.Clear(shred)
 print( base64.b64encode(shred).decode('ascii') )
-print( base64.b64encode(Bencrypt.SHA3256(data)).decode('ascii') ) # pq9wt68/QjUteD6LB1FeQzw9RWadTv7mcFFnJxk7KRs=
-print( base64.b64encode(Bencrypt.SHA3512(data)).decode('ascii') ) # tnjOmGIvYntbNcoej2VvG9M1RdJCtZ8BWjHek4r6OvvmhThbjjzJ/zfYwq+G7r/TGe7WWr20vkGBzULuTzcPYQ==
 
 # Masker
 print("testing Masker...")
@@ -26,6 +23,17 @@ key = Bencrypt.Random(8753)
 print(mB.XOR(mA.XOR(key)) == key)
 key = Bencrypt.Random(16384)
 print(mB.XOR(mA.XOR(key)) == key)
+
+# MacMaster (Hash, HMAC)
+print("testing MacMaster...")
+macm = ["sha3256", "sha3512"]
+key, data = b"12345678", b"0000"
+for algo in macm:
+    w = Bencrypt.MacMaster(algo)
+    print( sheet[pos] == w.Hash(data) )
+    pos += 1
+    print( sheet[pos] == w.HMAC(key, data) )
+    pos += 1
 
 # HashMaster (pw_store, keygen)
 print("testing HashMaster...")

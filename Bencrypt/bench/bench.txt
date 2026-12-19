@@ -5,29 +5,34 @@ Env[OS: Windows 11, CPU: i5-13600KF, RAM: 32GB, GPU: RTX-3060 12GB, SSD: SK-P31 
 Bencrypt Benchmarks (Python)
 
 ===== Basic Functions =====
-RandGen: 3266.72 MiB/s
-SHA3256: 700.19 MiB/s
-SHA3512: 375.92 MiB/s
+RandGen: 3637.95 MiB/s
+Clear: 3731.09 MiB/s
+
+===== Mac Functions =====
+sha3256: 704.02 MiB/s
+sha3256: 693.64 MiB/s
+sha3512: 379.67 MiB/s
+sha3512: 381.28 MiB/s
 
 ===== Hash Functions =====
 sha3: 0.01 ms/op
-arg2low: 30.85 ms/op
-arg2st: 98.01 ms/op
+arg2low: 31.82 ms/op
+arg2st: 99.25 ms/op
 
 ===== Symmetric Functions =====
-gcm1 (in-memory): 955.05 MiB/s
-gcm1 (file): 491.53 MiB/s
+gcm1 (in-memory): 925.21 MiB/s
+gcm1 (file): 491.44 MiB/s
 
-gcmx1 (in-memory): 343.09 MiB/s
-gcmx1 (file): 717.94 MiB/s
+gcmx1 (in-memory): 339.68 MiB/s
+gcmx1 (file): 771.64 MiB/s
 
 ===== Asymmetric Functions =====
-ecc1 (genkey): 0.64 ms/op
+ecc1 (genkey): 0.67 ms/op
 ecc1 (encrypt): 0.57 ms/op
 ecc1 (sign): 0.21 ms/op
 
-pqc1 (genkey): 4.91 ms/op
-pqc1 (encrypt): 0.68 ms/op
+pqc1 (genkey): 4.13 ms/op
+pqc1 (encrypt): 0.70 ms/op
 pqc1 (sign): 2.69 ms/op
 
 
@@ -35,84 +40,99 @@ pqc1 (sign): 2.69 ms/op
 Bencrypt Benchmarks (JS/Browser)
 
 ===== Basic Functions =====
-RandGen: 571.43 MiB/s
-SHA3256: 59.88 MiB/s
-SHA3512: 33.76 MiB/s
+RandGen: 558.66 MiB/s
+Clear: 4166.67 MiB/s
+
+===== Mac Functions =====
+sha3256: 75.70 MiB/s
+sha3256: 74.63 MiB/s
+sha3512: 43.20 MiB/s
+sha3512: 42.37 MiB/s
 
 ===== Hash Functions =====
-sha3: 0.03 ms/op
-arg2low: 180.60 ms/op
-arg2st: 562.00 ms/op
+sha3: 0.02 ms/op
+arg2low: 181.40 ms/op
+arg2st: 568.20 ms/op
 
 ===== Symmetric Functions =====
-gcm1 (in-memory): 1182.45 MiB/s
-gcmx1 (in-memory): 725.21 MiB/s
+gcm1 (in-memory): 1166.29 MiB/s
+gcmx1 (in-memory): 709.14 MiB/s
 
 ===== Asymmetric Functions =====
-ecc1 (genkey): 1.70 ms/op
-ecc1 (encrypt): 2.58 ms/op
-ecc1 (sign): 0.42 ms/op
+ecc1 (genkey): 1.95 ms/op
+ecc1 (encrypt): 1.64 ms/op
+ecc1 (sign): 0.74 ms/op
 
-pqc1 (genkey): 6.00 ms/op
-pqc1 (encrypt): 3.56 ms/op
-pqc1 (sign): 10.94 ms/op
+pqc1 (genkey): 4.35 ms/op
+pqc1 (encrypt): 2.44 ms/op
+pqc1 (sign): 8.52 ms/op
 
 
 
 Bencrypt Benchmarks (Java)
 
 ===== Basic Functions =====
-RandGen: 453.25 MiB/s
-SHA3256: 464.39 MiB/s
-SHA3512: 278.33 MiB/s
+RandGen: 453.97 MiB/s
+Clear: 14125.89 MiB/s
+
+===== Mac Functions =====
+sha3256: 464.25 MiB/s
+sha3256: 482.17 MiB/s
+sha3512: 285.50 MiB/s
+sha3512: 284.17 MiB/s
 
 ===== Hash Functions =====
 sha3: 0.00 ms/op
-arg2low: 144.09 ms/op
-arg2st: 482.06 ms/op
+arg2low: 146.69 ms/op
+arg2st: 472.69 ms/op
 
 ===== Symmetric Functions =====
-gcm1 (in-memory): 99.95 MiB/s
-gcm1 (file): 111.24 MiB/s
+gcm1 (in-memory): 101.71 MiB/s
+gcm1 (file): 114.28 MiB/s
 
-gcmx1 (in-memory): 1610.77 MiB/s
-gcmx1 (file): 1041.87 MiB/s
+gcmx1 (in-memory): 1105.91 MiB/s
+gcmx1 (file): 1182.96 MiB/s
 
 ===== Asymmetric Functions =====
-ecc1 (genkey): 1.02 ms/op
-ecc1 (encrypt): 0.51 ms/op
+ecc1 (genkey): 1.14 ms/op
+ecc1 (encrypt): 0.46 ms/op
 ecc1 (sign): 0.13 ms/op
 
-pqc1 (genkey): 2.31 ms/op
-pqc1 (encrypt): 0.68 ms/op
-pqc1 (sign): 1.21 ms/op
+pqc1 (genkey): 2.12 ms/op
+pqc1 (encrypt): 0.61 ms/op
+pqc1 (sign): 1.14 ms/op
 
 
 
 Bencrypt Benchmarks (Go)
 
 ===== Basic Functions =====
-RandGen: 3252.32 MiB/s
-SHA3256: 578.31 MiB/s
-SHA3512: 315.96 MiB/s
+RandGen: 3192.57 MiB/s
+Clear: 62011.66 MiB/s
+
+===== Mac Functions =====
+sha3256: 588.12 MiB/s
+sha3256: 578.80 MiB/s
+sha3512: 312.37 MiB/s
+sha3512: 310.03 MiB/s
 
 ===== Hash Functions =====
 sha3: 0.00 ms/op
-arg2low: 32.07 ms/op
-arg2st: 86.31 ms/op
+arg2low: 29.94 ms/op
+arg2st: 95.36 ms/op
 
 ===== Symmetric Functions =====
-gcm1 (in-memory): 2403.71 MiB/s
-gcm1 (file): 710.42 MiB/s
+gcm1 (in-memory): 1856.88 MiB/s
+gcm1 (file): 584.43 MiB/s
 
-gcmx1 (in-memory): 4544.88 MiB/s
-gcmx1 (file): 3781.04 MiB/s
+gcmx1 (in-memory): 4485.02 MiB/s
+gcmx1 (file): 2138.22 MiB/s
 
 ===== Asymmetric Functions =====
-ecc1 (genkey): 0.51 ms/op
-ecc1 (encrypt): 0.23 ms/op
-ecc1 (sign): 0.05 ms/op
+ecc1 (genkey): 0.13 ms/op
+ecc1 (encrypt): 0.13 ms/op
+ecc1 (sign): 0.06 ms/op
 
-pqc1 (genkey): 0.46 ms/op
-pqc1 (encrypt): 0.15 ms/op
-pqc1 (sign): 0.31 ms/op
+pqc1 (genkey): 0.43 ms/op
+pqc1 (encrypt): 0.16 ms/op
+pqc1 (sign): 0.28 ms/op

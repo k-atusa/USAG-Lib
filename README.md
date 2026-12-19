@@ -1,4 +1,4 @@
-# USAG-Lib v1.6.6
+# USAG-Lib v1.6.7
 
 Universal Security Assistant Gear - Library
 

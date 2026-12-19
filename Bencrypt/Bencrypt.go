@@ -46,28 +46,6 @@ func Clear(data []byte) {
 	}
 }
 
-func SHA3256(data []byte) []byte {
-	hash := sha3.Sum256(data)
-	return hash[:]
-}
-
-func SHA3512(data []byte) []byte {
-	hash := sha3.Sum512(data)
-	return hash[:]
-}
-
-func HMAC3256(key []byte, data []byte) []byte {
-	h := hmac.New(func() hash.Hash { return sha3.New256() }, key)
-	h.Write(data)
-	return h.Sum(nil)
-}
-
-func HMAC3512(key []byte, data []byte) []byte {
-	h := hmac.New(func() hash.Hash { return sha3.New512() }, key)
-	h.Write(data)
-	return h.Sum(nil)
-}
-
 type aesResult struct {
 	data []byte
 	err  error
@@ -190,7 +168,67 @@ func (m *Masker) XOR(data []byte) ([]byte, error) {
 	return finalResult, nil // re-order for odd length
 }
 
-// ========== Hash Function Master ==========
+// ========== HashMac Function Master ==========
+type MacMaster struct {
+	algo string
+}
+
+func (mm *MacMaster) Init(algo string) error {
+	switch algo {
+	case "sha3256", "sha3512":
+		mm.algo = algo
+	default:
+		return errors.New("unsupported algorithm: " + algo)
+	}
+	return nil
+}
+
+func (mm *MacMaster) Hash(data []byte) ([]byte, error) {
+	switch mm.algo {
+	case "sha3256":
+		return SHA3256(data), nil
+	case "sha3512":
+		return SHA3512(data), nil
+	default:
+		return nil, errors.New("algorithm not set")
+	}
+}
+
+func (mm *MacMaster) HMAC(key []byte, data []byte) ([]byte, error) {
+	switch mm.algo {
+	case "sha3256":
+		return HMAC3256(key, data), nil
+	case "sha3512":
+		return HMAC3512(key, data), nil
+	default:
+		return nil, errors.New("algorithm not set")
+	}
+}
+
+// ========== HashMac Functions ==========
+func SHA3256(data []byte) []byte {
+	hash := sha3.Sum256(data)
+	return hash[:]
+}
+
+func SHA3512(data []byte) []byte {
+	hash := sha3.Sum512(data)
+	return hash[:]
+}
+
+func HMAC3256(key []byte, data []byte) []byte {
+	h := hmac.New(func() hash.Hash { return sha3.New256() }, key)
+	h.Write(data)
+	return h.Sum(nil)
+}
+
+func HMAC3512(key []byte, data []byte) []byte {
+	h := hmac.New(func() hash.Hash { return sha3.New512() }, key)
+	h.Write(data)
+	return h.Sum(nil)
+}
+
+// ========== HashPW Function Master ==========
 type HashMaster struct {
 	algo     string
 	hashSize int
@@ -254,7 +292,7 @@ func (hm *HashMaster) KDF(pw []byte, salt []byte) ([]byte, []byte, error) {
 	return storeKey, userKey, nil
 }
 
-// ========== Hash Functions ==========
+// ========== HashPW Functions ==========
 // (no additional function needed)
 
 // ========== Master Class ==========

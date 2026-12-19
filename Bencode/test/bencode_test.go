@@ -30,4 +30,10 @@ func TestMain(t *testing.T) {
 	for _, r := range NormPW("한글 테스트") {
 		fmt.Printf("%d ", r)
 	}
+
+	fmt.Println("")
+	data2 := []string{"", "0", "ab", "P@ssw0rd", "한글패스워드"}
+	for _, r := range data2 {
+		fmt.Printf("%s %d\n", r, ScorePW([]byte(r))) // 0 3 6 35 58
+	}
 }

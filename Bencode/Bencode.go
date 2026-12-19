@@ -97,3 +97,58 @@ func NormPW(pw string) []byte {
 	}
 	return []byte(norm.NFC.String(pw))
 }
+
+func ScorePW(pw []byte) int {
+	length := len(pw)
+	if length == 0 {
+		return 0
+	}
+
+	b0 := pw[0]
+	scoreN := 0 // count if not utf-8 follower
+	if (b0 & 0xC0) != 0x80 {
+		scoreN = 1
+	}
+	var seen [4]uint64 // 256bit mask
+	seen[b0>>6] |= uint64(1) << (b0 & 63)
+	scoreU, scoreD := 1, 0
+
+	if length > 1 {
+		b1 := pw[1]
+		if (b1 & 0xC0) != 0x80 {
+			scoreN++
+		}
+		idx := b1 >> 6
+		mask := uint64(1) << (b1 & 63)
+		if (seen[idx] & mask) == 0 {
+			seen[idx] |= mask
+			scoreU++
+		}
+		preB, preD := int(b1), int(b1)-int(b0) // set previous byte and difference
+
+		for i := 2; i < length; i++ {
+			b := pw[i]
+			if (b & 0xC0) != 0x80 {
+				scoreN++
+			}
+			idx = b >> 6
+			mask = uint64(1) << (b & 63)
+			if (seen[idx] & mask) == 0 {
+				seen[idx] |= mask
+				scoreU++
+			}
+			curB := int(b)
+			diff := curB - preB
+			if diff != preD {
+				if diff == -preD {
+					scoreD++
+				} else {
+					scoreD += 2
+				}
+			}
+			preB, preD = curB, diff
+		}
+	}
+
+	return (scoreN << 1) + scoreU + scoreD
+}

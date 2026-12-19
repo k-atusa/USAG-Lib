@@ -31,13 +31,10 @@ func TestMain(m *testing.M) {
 
 	// ========== Basic function test ==========
 	fmt.Println("testing basic functions...")
-	data := []byte("0000")
 	fmt.Println(base64.StdEncoding.EncodeToString(Random(16)))
 	shred := []byte("123456")
 	Clear(shred)
 	fmt.Println(base64.StdEncoding.EncodeToString(shred))
-	fmt.Println(base64.StdEncoding.EncodeToString(SHA3256(data))) // pq9wt68/QjUteD6LB1FeQzw9RWadTv7mcFFnJxk7KRs=
-	fmt.Println(base64.StdEncoding.EncodeToString(SHA3512(data))) // tnjOmGIvYntbNcoej2VvG9M1RdJCtZ8BWjHek4r6OvvmhThbjjzJ/zfYwq+G7r/TGe7WWr20vkGBzULuTzcPYQ==
 
 	// ========== Masker test ==========
 	fmt.Println("testing Masker...")
@@ -53,6 +50,24 @@ func TestMain(m *testing.M) {
 	maskedKey, _ = mA.XOR(testkey)
 	restoredKey, _ = mB.XOR(maskedKey)
 	fmt.Println(bytes.Equal(restoredKey, testkey))
+
+	// ========== MacMaster test ==========
+	fmt.Println("testing MacMaster...")
+	macm := []string{"sha3256", "sha3512"}
+	key0 := []byte("12345678")
+	data0 := []byte("0000")
+
+	for _, algo := range macm {
+		w := new(MacMaster)
+		w.Init(algo)
+		r0, _ := w.Hash(data0)
+		r1, _ := w.HMAC(key0, data0)
+
+		fmt.Println(bytes.Equal(sheet[pos], r0))
+		pos++
+		fmt.Println(bytes.Equal(sheet[pos], r1))
+		pos++
+	}
 
 	// ========== HashMaster test ==========
 	fmt.Println("testing HashMaster...")

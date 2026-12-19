@@ -91,86 +91,6 @@ function mkiv(g, c) {
     return iv;
 }
 
-function hmac_sha3_256(key, msg) {
-    const B = 136; // Block size for SHA3-256
-    let k = toU8(key);
-    const m = toU8(msg);
-
-    if (k.length > B) {
-        k = SHA3256(k);
-    }
-    if (k.length < B) {
-        const newK = new Uint8Array(B);
-        newK.set(k);
-        k = newK;
-    }
-
-    const o_key_pad = new Uint8Array(B);
-    const i_key_pad = new Uint8Array(B);
-    for (let i = 0; i < B; i++) {
-        o_key_pad[i] = k[i] ^ 0x5c;
-        i_key_pad[i] = k[i] ^ 0x36;
-    }
-
-    const innerData = new Uint8Array(B + m.length);
-    innerData.set(i_key_pad);
-    innerData.set(m, B);
-    const innerHash = SHA3256(innerData);
-
-    const outerData = new Uint8Array(B + innerHash.length);
-    outerData.set(o_key_pad);
-    outerData.set(innerHash, B);
-    const result = SHA3256(outerData);
-
-    Clear(i_key_pad);
-    Clear(o_key_pad);
-    Clear(innerData);
-    Clear(outerData);
-    return result;
-}
-
-function hmac_sha3_512(key, msg) {
-    const B = 72; // Block size for SHA3-512 (rate = 576 bits = 72 bytes)
-    let k = toU8(key);
-    const m = toU8(msg);
-
-    // 1. Key reduction / padding
-    if (k.length > B) {
-        k = SHA3512(k); // Key is too long, hash it
-    }
-    if (k.length < B) {
-        const newK = new Uint8Array(B);
-        newK.set(k);
-        k = newK; // Zero padding
-    }
-
-    // 2. Inner and Outer pads
-    const o_key_pad = new Uint8Array(B);
-    const i_key_pad = new Uint8Array(B);
-    for (let i = 0; i < B; i++) {
-        o_key_pad[i] = k[i] ^ 0x5c;
-        i_key_pad[i] = k[i] ^ 0x36;
-    }
-
-    // 3. Inner hash: H(i_key_pad || msg)
-    const innerData = new Uint8Array(B + m.length);
-    innerData.set(i_key_pad);
-    innerData.set(m, B);
-    const innerHash = SHA3512(innerData);
-
-    // 4. Outer hash: H(o_key_pad || innerHash)
-    const outerData = new Uint8Array(B + innerHash.length);
-    outerData.set(o_key_pad);
-    outerData.set(innerHash, B);
-    const result = SHA3512(outerData);
-
-    Clear(i_key_pad);
-    Clear(o_key_pad);
-    Clear(innerData);
-    Clear(outerData);
-    return result
-}
-
 /**
  * genkey: HMAC-SHA3-512 based key generation
  * @param {Uint8Array} data 
@@ -179,7 +99,7 @@ function hmac_sha3_512(key, msg) {
  * @returns {Uint8Array}
  */
 export function genkey(data, lbl, size) {
-    const digest = hmac_sha3_512(data, lbl);
+    const digest = HMAC3512(data, lbl);
     if (size > digest.length) {
         throw new Error("key size too large");
     }
@@ -254,44 +174,6 @@ export function Clear(data) {
 }
 export let DUMMY = null;
 
-/**
- * sha3256
- * @param {Uint8Array|string} data 
- * @returns {Uint8Array}
- */
-export function SHA3256(data) {
-    return new Uint8Array(deps.sha3256.create().update(data).arrayBuffer());
-}
-
-/**
- * sha3512
- * @param {Uint8Array|string} data 
- * @returns {Uint8Array}
- */
-export function SHA3512(data) {
-    return new Uint8Array(deps.sha3512.create().update(data).arrayBuffer());
-}
-
-/**
- * hmac_sha3_256
- * @param {Uint8Array|string} key
- * @param {Uint8Array|string} data
- * @returns {Uint8Array}
- */
-export function HMAC3256(key, data) {
-    return hmac_sha3_256(key, data);
-}
-
-/**
- * hmac_sha3_512
- * @param {Uint8Array|string} key
- * @param {Uint8Array|string} data
- * @returns {Uint8Array}
- */
-export function HMAC3512(key, data) {
-    return hmac_sha3_512(key, data);
-}
-
 // ========== Data Masker ==========
 export class Masker {
     static #instance = null; // singleton
@@ -361,7 +243,152 @@ export class Masker {
     }
 }
 
-// ========== Hash Function Master ==========
+// ========== HashMac Function Master ==========
+export class MacMaster {
+    /**
+     * @param {string} algo 
+     */
+    constructor(algo) {
+        if (!["sha3256", "sha3512"].includes(algo)) {
+            throw new Error(`Unsupported algorithm: ${algo}`);
+        }
+        this.algo = algo;
+    }
+
+    /**
+     * @param {Uint8Array|string} data
+     * @returns {Uint8Array}
+     */
+    Hash(data) {
+        if (this.algo == "sha3256") {
+            return SHA3256(data);
+        } else if (this.algo == "sha3512") {
+            return SHA3512(data);
+        }
+    }
+
+    /**
+     * @param {Uint8Array|string} key
+     * @param {Uint8Array|string} data
+     * @returns {Uint8Array}
+     */
+    HMAC(key, data) {
+        if (this.algo == "sha3256") {
+            return HMAC3256(key, data);
+        } else if (this.algo == "sha3512") {
+            return HMAC3512(key, data);
+        }
+    }
+}
+
+// ========== HashMac Functions ==========
+/**
+ * @param {Uint8Array|string} data 
+ * @returns {Uint8Array}
+ */
+export function SHA3256(data) {
+    return new Uint8Array(deps.sha3256.create().update(data).arrayBuffer());
+}
+
+/**
+ * @param {Uint8Array|string} data 
+ * @returns {Uint8Array}
+ */
+export function SHA3512(data) {
+    return new Uint8Array(deps.sha3512.create().update(data).arrayBuffer());
+}
+
+/**
+ * @param {Uint8Array|string} key
+ * @param {Uint8Array|string} msg
+ * @returns {Uint8Array}
+ */
+export function HMAC3256(key, msg) {
+    const B = 136; // Block size for SHA3-256
+    let k = toU8(key);
+    const m = toU8(msg);
+
+    if (k.length > B) {
+        k = SHA3256(k);
+    }
+    if (k.length < B) {
+        const newK = new Uint8Array(B);
+        newK.set(k);
+        k = newK;
+    }
+
+    const o_key_pad = new Uint8Array(B);
+    const i_key_pad = new Uint8Array(B);
+    for (let i = 0; i < B; i++) {
+        o_key_pad[i] = k[i] ^ 0x5c;
+        i_key_pad[i] = k[i] ^ 0x36;
+    }
+
+    const innerData = new Uint8Array(B + m.length);
+    innerData.set(i_key_pad);
+    innerData.set(m, B);
+    const innerHash = SHA3256(innerData);
+
+    const outerData = new Uint8Array(B + innerHash.length);
+    outerData.set(o_key_pad);
+    outerData.set(innerHash, B);
+    const result = SHA3256(outerData);
+
+    Clear(i_key_pad);
+    Clear(o_key_pad);
+    Clear(innerData);
+    Clear(outerData);
+    return result;
+}
+
+/**
+ * @param {Uint8Array|string} key
+ * @param {Uint8Array|string} msg
+ * @returns {Uint8Array}
+ */
+export function HMAC3512(key, msg) {
+    const B = 72; // Block size for SHA3-512 (rate = 576 bits = 72 bytes)
+    let k = toU8(key);
+    const m = toU8(msg);
+
+    // 1. Key reduction / padding
+    if (k.length > B) {
+        k = SHA3512(k); // Key is too long, hash it
+    }
+    if (k.length < B) {
+        const newK = new Uint8Array(B);
+        newK.set(k);
+        k = newK; // Zero padding
+    }
+
+    // 2. Inner and Outer pads
+    const o_key_pad = new Uint8Array(B);
+    const i_key_pad = new Uint8Array(B);
+    for (let i = 0; i < B; i++) {
+        o_key_pad[i] = k[i] ^ 0x5c;
+        i_key_pad[i] = k[i] ^ 0x36;
+    }
+
+    // 3. Inner hash: H(i_key_pad || msg)
+    const innerData = new Uint8Array(B + m.length);
+    innerData.set(i_key_pad);
+    innerData.set(m, B);
+    const innerHash = SHA3512(innerData);
+
+    // 4. Outer hash: H(o_key_pad || innerHash)
+    const outerData = new Uint8Array(B + innerHash.length);
+    outerData.set(o_key_pad);
+    outerData.set(innerHash, B);
+    const result = SHA3512(outerData);
+
+    Clear(i_key_pad);
+    Clear(o_key_pad);
+    Clear(innerData);
+    Clear(outerData);
+    return result
+}
+
+// ========== HashPW Function Master ==========
 export class HashMaster {
     /**
      * @param {string} algo
@@ -420,7 +447,7 @@ export class HashMaster {
     }
 }
 
-// ========== Hash Functions ==========
+// ========== HashPW Functions ==========
 async function argon2low(pw, salt) {
     const pwBuf = toU8(pw);
     const saltBuf = toU8(salt);
