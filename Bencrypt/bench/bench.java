@@ -30,25 +30,38 @@ public class bench {
 
             Thread.sleep(1000);
             System.out.println("\n\n===== Basic Functions =====");
-            long[] p = {100L * 1048576, 100L * 1048576, 100L * 1048576};
+            int basicSize = 100 * 1048576; // 100 MiB
             Bencrypt bc = new Bencrypt();
-            
+
             long start = System.nanoTime();
-            bc.Random((int)p[0]);
+            byte[] dataBasic = bc.Random(basicSize);
             long end = System.nanoTime();
-            System.out.println("RandGen: " + fmt_speed(p[0], (end - start) / 1e9));
+            System.out.println("RandGen: " + fmt_speed(basicSize, (end - start) / 1e9));
 
-            byte[] dataBasic = new byte[(int)p[1]];
             start = System.nanoTime();
-            Bencrypt.SHA3256(dataBasic);
+            Bencrypt.Clear(dataBasic);
             end = System.nanoTime();
-            System.out.println("SHA3256: " + fmt_speed(p[1], (end - start) / 1e9));
+            System.out.println("Clear: " + fmt_speed(basicSize, (end - start) / 1e9));
 
-            dataBasic = new byte[(int)p[2]];
-            start = System.nanoTime();
-            Bencrypt.SHA3512(dataBasic);
-            end = System.nanoTime();
-            System.out.println("SHA3512: " + fmt_speed(p[2], (end - start) / 1e9));
+            Thread.sleep(1000);
+            System.out.println("\n\n===== Mac Functions =====");
+            int macSize = 100 * 1048576; // 100 MiB
+            byte[] macKey = "0123456789ABCDEF".getBytes();
+            byte[] macData = repeat((byte) '0', macSize);
+            String[] macm = {"sha3256", "sha3512"};
+
+            for (String algo : macm) {
+                Bencrypt.MacMaster w = new Bencrypt.MacMaster(algo);
+                start = System.nanoTime();
+                w.Hash(macData);
+                end = System.nanoTime();
+                System.out.println(algo + ": " + fmt_speed(macSize, (end - start) / 1e9));
+
+                start = System.nanoTime();
+                w.HMAC(macKey, macData);
+                end = System.nanoTime();
+                System.out.println(algo + ": " + fmt_speed(macSize, (end - start) / 1e9));
+            }
 
             Thread.sleep(1000);
             System.out.println("\n\n===== Hash Functions =====");

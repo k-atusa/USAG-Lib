@@ -51,3 +51,37 @@ def NormPW(pw: str) -> bytes:
     if pw == "":
         return b""
     return unicodedata.normalize('NFC', pw).encode('utf-8')
+
+def ScorePW(pw: bytes) -> int:
+    length = len(pw)
+    if length == 0:
+        return 0
+    b0 = pw[0]
+    scoreN = 1 if (b0 & 0xC0) != 0x80 else 0 # count if not utf-8 follower
+    seen = 1 << b0 # 256bit mask
+    scoreU, scoreD = 1, 0
+
+    if length > 1:
+        b1 = pw[1]
+        if (b1 & 0xC0) != 0x80:
+            scoreN += 1
+        mask = 1 << b1
+        if not (seen & mask):
+            seen |= mask
+            scoreU += 1
+        preB, preD = b1, b1 - b0 # set previous byte and difference
+
+        for i in range(2, length):
+            b = pw[i]
+            if (b & 0xC0) != 0x80:
+                scoreN += 1
+            mask = 1 << b
+            if not (seen & mask):
+                seen |= mask
+                scoreU += 1
+            diff = b - preB
+            if diff != preD:
+                scoreD += 1 if diff == -preD else 2
+            preB, preD = b, diff
+
+    return (scoreN << 1) + scoreU + scoreD

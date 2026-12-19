@@ -15,23 +15,32 @@ print("Bencrypt Benchmarks (Python)")
 
 time.sleep(1)
 print("\n\n===== Basic Functions =====")
-p = [100 * 1048576, 100 * 1048576, 100 * 1048576]
+size = 100 * 1048576
 start = time.time()
-Bencrypt.Random(p[0])
+data = Bencrypt.Random(size)
 end = time.time()
-print(f"RandGen: {fmt_speed(p[0], end - start)}")
+print(f"RandGen: {fmt_speed(size, end - start)}")
+data = bytearray(data)
+start = time.time()
+data = Bencrypt.Clear(data)
+end = time.time()
+print(f"Clear: {fmt_speed(size, end - start)}")
 
-data = b"\x00" * p[1]
-start = time.time()
-Bencrypt.SHA3256(data)
-end = time.time()
-print(f"SHA3256: {fmt_speed(p[1], end - start)}")
-
-data = b"\x00" * p[2]
-start = time.time()
-Bencrypt.SHA3512(data)
-end = time.time()
-print(f"SHA3512: {fmt_speed(p[2], end - start)}")
+time.sleep(1)
+print("\n\n===== Mac Functions =====")
+size = 100 * 1048576
+key, data = b"0123456789ABCDEF", b"0" * size
+algos = ["sha3256", "sha3512"]
+for algo in algos:
+    w = Bencrypt.MacMaster(algo)
+    start = time.time()
+    w.Hash(data)
+    end = time.time()
+    print(f"{algo}: {fmt_speed(size, end - start)}")
+    start = time.time()
+    w.HMAC(key, data)
+    end = time.time()
+    print(f"{algo}: {fmt_speed(size, end - start)}")
 
 time.sleep(1)
 print("\n\n===== Hash Functions =====")

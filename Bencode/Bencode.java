@@ -94,4 +94,51 @@ public class Bencode {
         }
         return Normalizer.normalize(pw, Normalizer.Form.NFC).getBytes(StandardCharsets.UTF_8);
     }
+
+    public static int ScorePW(byte[] pw) {
+        int length = pw.length;
+        if (length == 0)
+            return 0;
+
+        int b0 = pw[0] & 0xFF;
+        int scoreN = (b0 & 0xC0) != 0x80 ? 1 : 0; // count if not utf-8 follower
+        long[] seen = new long[4]; // 256bit mask
+        seen[b0 >>> 6] |= 1L << (b0 & 63);
+        int scoreU = 1;
+        int scoreD = 0;
+
+        if (length > 1) {
+            int b1 = pw[1] & 0xFF;
+            if ((b1 & 0xC0) != 0x80)
+                scoreN++;
+            int idx = b1 >>> 6;
+            long mask = 1L << (b1 & 63);
+            if ((seen[idx] & mask) == 0L) {
+                seen[idx] |= mask;
+                scoreU++;
+            }
+            int preB = b1;
+            int preD = b1 - b0; // set previous byte and difference
+
+            for (int i = 2; i < length; i++) {
+                int b = pw[i] & 0xFF;
+                if ((b & 0xC0) != 0x80)
+                    scoreN++;
+                idx = b >>> 6;
+                mask = 1L << (b & 63);
+                if ((seen[idx] & mask) == 0L) {
+                    seen[idx] |= mask;
+                    scoreU++;
+                }
+                int diff = b - preB;
+                if (diff != preD) {
+                    scoreD += (diff == -preD) ? 1 : 2;
+                }
+                preB = b;
+                preD = diff;
+            }
+        }
+
+        return (scoreN << 1) + scoreU + scoreD;
+    }
 }

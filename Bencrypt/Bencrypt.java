@@ -108,43 +108,10 @@ public class Bencrypt {
     public static volatile Object DUMMY;
 
     public static void Clear(byte[] data) {
-        if (data == null) return;
+        if (data == null)
+            return;
         java.util.Arrays.fill(data, (byte) 0);
         DUMMY = (DUMMY == data) ? null : data;
-    }
-
-    public static byte[] SHA3256(byte[] data) {
-        SHA3Digest digest = new SHA3Digest(256);
-        byte[] result = new byte[digest.getDigestSize()];
-        digest.update(data, 0, data.length);
-        digest.doFinal(result, 0);
-        return result;
-    }
-
-    public static byte[] SHA3512(byte[] data) {
-        SHA3Digest digest = new SHA3Digest(512);
-        byte[] result = new byte[digest.getDigestSize()];
-        digest.update(data, 0, data.length);
-        digest.doFinal(result, 0);
-        return result;
-    }
-
-    public static byte[] HMAC3256(byte[] key, byte[] data) {
-        HMac hmac = new HMac(new SHA3Digest(256));
-        hmac.init(new KeyParameter(key));
-        hmac.update(data, 0, data.length);
-        byte[] result = new byte[hmac.getMacSize()];
-        hmac.doFinal(result, 0);
-        return result;
-    }
-
-    public static byte[] HMAC3512(byte[] key, byte[] data) {
-        HMac hmac = new HMac(new SHA3Digest(512));
-        hmac.init(new KeyParameter(key));
-        hmac.update(data, 0, data.length);
-        byte[] result = new byte[hmac.getMacSize()];
-        hmac.doFinal(result, 0);
-        return result;
     }
 
     // ========== Data Masker ==========
@@ -229,7 +196,74 @@ public class Bencrypt {
         }
     }
 
-    // ========== Hash Functions Master ==========
+    // ========== HashMac Function Master ==========
+    public static class MacMaster {
+        private String algo;
+
+        public MacMaster(String algo) {
+            if (!algo.equals("sha3256") && !algo.equals("sha3512")) {
+                throw new IllegalArgumentException("Unsupported algorithm: " + algo);
+            }
+            this.algo = algo;
+        }
+
+        public byte[] Hash(byte[] data) {
+            if (this.algo.equals("sha3256")) {
+                return Bencrypt.SHA3256(data);
+            } else if (this.algo.equals("sha3512")) {
+                return Bencrypt.SHA3512(data);
+            } else {
+                return new byte[0];
+            }
+        }
+
+        public byte[] HMAC(byte[] key, byte[] data) {
+            if (this.algo.equals("sha3256")) {
+                return Bencrypt.HMAC3256(key, data);
+            } else if (this.algo.equals("sha3512")) {
+                return Bencrypt.HMAC3512(key, data);
+            } else {
+                return new byte[0];
+            }
+        }
+    }
+
+    // ========== HashMac Functions ==========
+    public static byte[] SHA3256(byte[] data) {
+        SHA3Digest digest = new SHA3Digest(256);
+        byte[] result = new byte[digest.getDigestSize()];
+        digest.update(data, 0, data.length);
+        digest.doFinal(result, 0);
+        return result;
+    }
+
+    public static byte[] SHA3512(byte[] data) {
+        SHA3Digest digest = new SHA3Digest(512);
+        byte[] result = new byte[digest.getDigestSize()];
+        digest.update(data, 0, data.length);
+        digest.doFinal(result, 0);
+        return result;
+    }
+
+    public static byte[] HMAC3256(byte[] key, byte[] data) {
+        HMac hmac = new HMac(new SHA3Digest(256));
+        hmac.init(new KeyParameter(key));
+        hmac.update(data, 0, data.length);
+        byte[] result = new byte[hmac.getMacSize()];
+        hmac.doFinal(result, 0);
+        return result;
+    }
+
+    public static byte[] HMAC3512(byte[] key, byte[] data) {
+        HMac hmac = new HMac(new SHA3Digest(512));
+        hmac.init(new KeyParameter(key));
+        hmac.update(data, 0, data.length);
+        byte[] result = new byte[hmac.getMacSize()];
+        hmac.doFinal(result, 0);
+        return result;
+    }
+
+    // ========== HashPW Function Master ==========
     public static class HashMaster {
         private String algo;
         private int hashSize;
@@ -282,7 +316,7 @@ public class Bencrypt {
         }
     }
 
-    // ========== Hash Functions ==========
+    // ========== HashPW Functions ==========
     public static byte[] argon2low(byte[] pw, byte[] salt) {
         Argon2Parameters.Builder builder = new Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
                 .withVersion(Argon2Parameters.ARGON2_VERSION_13)
@@ -920,7 +954,8 @@ public class Bencrypt {
 
             // 2. ML-KEM-1024 Encapsulation
             MLKEMGenerator kemGen = new MLKEMGenerator(rnd);
-            MLKEMPublicKeyParameters kemPub = new MLKEMPublicKeyParameters(MLKEMParameters.ml_kem_1024, this.pubKEM);
+            MLKEMPublicKeyParameters kemPub = new MLKEMPublicKeyParameters(MLKEMParameters.ml_kem_1024,
+                    this.pubKEM);
             SecretWithEncapsulation kemSec = kemGen.generateEncapsulated(kemPub);
             byte[] ssvKEM = kemSec.getSecret();
             byte[] kemEnc = kemSec.getEncapsulation();
@@ -1021,7 +1056,8 @@ public class Bencrypt {
 
                 // ML-DSA-87 verify
                 MLDSASigner mlSigner = new MLDSASigner();
-                MLDSAPublicKeyParameters dsaPub = new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_87, this.pubDSA);
+                MLDSAPublicKeyParameters dsaPub = new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_87,
+                        this.pubDSA);
                 mlSigner.init(false, dsaPub);
                 mlSigner.update(data, 0, data.length);
                 return mlSigner.verifySignature(mlSgn);

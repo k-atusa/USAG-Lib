@@ -1,3 +1,4 @@
+
 /*
 * structure:
 *   lib/bclib.jar, Bencrypt.java, test.java
@@ -42,13 +43,10 @@ public class test {
             // basic function test
             System.out.println("testing basic functions...");
             Bencrypt bc = new Bencrypt();
-            byte[] data0 = "0000".getBytes(StandardCharsets.UTF_8);
             System.out.println(Base64.getEncoder().encodeToString(bc.Random(16)));
             byte[] shred = new byte[] { 49, 50, 51, 52, 53, 54 };
             Bencrypt.Clear(shred);
             System.out.println(Base64.getEncoder().encodeToString(shred));
-            System.out.println(Base64.getEncoder().encodeToString(Bencrypt.SHA3256(data0))); // pq9wt68/QjUteD6LB1FeQzw9RWadTv7mcFFnJxk7KRs=
-            System.out.println(Base64.getEncoder().encodeToString(Bencrypt.SHA3512(data0))); // tnjOmGIvYntbNcoej2VvG9M1RdJCtZ8BWjHek4r6OvvmhThbjjzJ/zfYwq+G7r/TGe7WWr20vkGBzULuTzcPYQ==
 
             // Masker Test
             System.out.println("testing Masker...");
@@ -65,15 +63,27 @@ public class test {
             byte[] restoredKey = mB.XOR(mA.XOR(testkey));
             System.out.println(Arrays.equals(restoredKey, testkey) ? "True" : "False");
             testkey = rg.Random(16384);
-           restoredKey = mB.XOR(mA.XOR(testkey));
+            restoredKey = mB.XOR(mA.XOR(testkey));
             System.out.println(Arrays.equals(restoredKey, testkey) ? "True" : "False");
+
+            // MacMaster (Hash, HMAC)
+            System.out.println("testing MacMaster...");
+            String[] macm = { "sha3256", "sha3512" };
+            byte[] key0 = "12345678".getBytes(StandardCharsets.UTF_8);
+            byte[] data0 = "0000".getBytes(StandardCharsets.UTF_8);
+
+            for (String algo : macm) {
+                Bencrypt.MacMaster w = new Bencrypt.MacMaster(algo);
+                System.out.println(Arrays.equals(sheet.get(pos++), w.Hash(data0)) ? "True" : "False");
+                System.out.println(Arrays.equals(sheet.get(pos++), w.HMAC(key0, data0)) ? "True" : "False");
+            }
 
             // HashMaster (pw_store, keygen)
             System.out.println("testing HashMaster...");
-            String[] hashm = {"sha3", "arg2low", "arg2st"};
+            String[] hashm = { "sha3", "arg2low", "arg2st" };
             byte[] pw = "ABCDABCDABCDABCD".getBytes(StandardCharsets.UTF_8);
             byte[] salt = "1234123412341234".getBytes(StandardCharsets.UTF_8);
-            
+
             for (String algo : hashm) {
                 Bencrypt.HashMaster w = new Bencrypt.HashMaster(algo);
                 byte[][] res = w.KDF(pw, salt);
@@ -83,15 +93,15 @@ public class test {
 
             // SymMaster (enbin, enfile)
             System.out.println("testing SymMaster...");
-            String[] symm = {"gcm1", "gcmx1"};
+            String[] symm = { "gcm1", "gcmx1" };
             byte[] key = repeat("0".getBytes(StandardCharsets.UTF_8), 32);
             byte[] plain = repeat("Hello, world!".getBytes(StandardCharsets.UTF_8), 32);
-            
+
             for (String algo : symm) {
                 Bencrypt.SymMaster w = new Bencrypt.SymMaster(algo, key);
-                
+
                 System.out.println(Arrays.equals(plain, w.DeBin(sheet.get(pos++))) ? "True" : "False");
-                
+
                 ByteArrayOutputStream tempOut = new ByteArrayOutputStream();
                 w.DeFile(new ByteArrayInputStream(sheet.get(pos)), sheet.get(pos).length, tempOut);
                 System.out.println(Arrays.equals(plain, tempOut.toByteArray()) ? "True" : "False");
@@ -100,11 +110,11 @@ public class test {
                 byte[] bigdata = new byte[10000000]; // 10MB (all 0x00 by default)
                 byte[] bigenc = w.EnBin(bigdata);
                 System.out.println(Arrays.equals(bigdata, w.DeBin(bigenc)) ? "True" : "False");
-                
+
                 tempOut = new ByteArrayOutputStream();
                 w.EnFile(new ByteArrayInputStream(bigdata), bigdata.length, tempOut);
                 bigenc = tempOut.toByteArray();
-                
+
                 tempOut = new ByteArrayOutputStream();
                 w.DeFile(new ByteArrayInputStream(bigenc), bigenc.length, tempOut);
                 System.out.println(Arrays.equals(bigdata, tempOut.toByteArray()) ? "True" : "False");
@@ -112,32 +122,32 @@ public class test {
 
             // AsymMaster (pubkey, prikey, enc, sign)
             System.out.println("testing AsymMaster...");
-            String[] asymm = {"ecc1", "pqc1"};
+            String[] asymm = { "ecc1", "pqc1" };
             byte[] plainAsym = "Hello, world!".getBytes(StandardCharsets.UTF_8);
-            
+
             for (String algo : asymm) {
                 Bencrypt.AsymMaster w = new Bencrypt.AsymMaster(algo);
                 byte[] pub = sheet.get(pos++);
                 byte[] pri = sheet.get(pos++);
                 w.Loadkey(pub, pri);
-                
+
                 byte[] enc = sheet.get(pos++);
                 byte[] sign = sheet.get(pos++);
-                
+
                 System.out.println(Arrays.equals(plainAsym, w.Decrypt(enc)) ? "True" : "False");
                 System.out.println(w.Verify(plainAsym, sign) ? "True" : "False");
 
                 Bencrypt.AsymMaster tempAsym = new Bencrypt.AsymMaster(algo);
                 byte[][] keypair = tempAsym.Genkey();
-                
+
                 Bencrypt.AsymMaster a = new Bencrypt.AsymMaster(algo);
                 Bencrypt.AsymMaster b = new Bencrypt.AsymMaster(algo);
                 a.Loadkey(keypair[0], null);
                 b.Loadkey(null, keypair[1]);
-                
+
                 byte[] newEnc = a.Encrypt(plainAsym);
                 byte[] newSign = b.Sign(plainAsym);
-                
+
                 System.out.println(Arrays.equals(plainAsym, b.Decrypt(newEnc)) ? "True" : "False");
                 System.out.println(a.Verify(plainAsym, newSign) ? "True" : "False");
             }

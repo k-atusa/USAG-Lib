@@ -30,21 +30,34 @@ func main() {
 
 	time.Sleep(1 * time.Second)
 	fmt.Println("\n\n===== Basic Functions =====")
-	p := []int64{100 * 1048576, 100 * 1048576, 100 * 1048576} // 100 MiB
+	basicSize := int64(100 * 1048576) // 100 MiB
 
 	start := time.Now()
-	Bencrypt.Random(int(p[0]))
-	fmt.Printf("RandGen: %s\n", fmtSpeed(p[0], time.Since(start)))
+	dataBasic := Bencrypt.Random(int(basicSize))
+	fmt.Printf("RandGen: %s\n", fmtSpeed(basicSize, time.Since(start)))
 
-	dataBasic := make([]byte, p[1])
 	start = time.Now()
-	Bencrypt.SHA3256(dataBasic)
-	fmt.Printf("SHA3256: %s\n", fmtSpeed(p[1], time.Since(start)))
+	Bencrypt.Clear(dataBasic)
+	fmt.Printf("Clear: %s\n", fmtSpeed(basicSize, time.Since(start)))
 
-	dataBasic = make([]byte, p[2])
-	start = time.Now()
-	Bencrypt.SHA3512(dataBasic)
-	fmt.Printf("SHA3512: %s\n", fmtSpeed(p[2], time.Since(start)))
+	time.Sleep(1 * time.Second)
+	fmt.Println("\n\n===== Mac Functions =====")
+	macSize := int64(100 * 1048576) // 100 MiB
+	macKey := []byte("0123456789ABCDEF")
+	macData := bytes.Repeat([]byte("0"), int(macSize))
+	macAlgos := []string{"sha3256", "sha3512"}
+
+	for _, algo := range macAlgos {
+		w := new(Bencrypt.MacMaster)
+		w.Init(algo)
+		start = time.Now()
+		w.Hash(macData)
+		fmt.Printf("%s: %s\n", algo, fmtSpeed(macSize, time.Since(start)))
+
+		start = time.Now()
+		w.HMAC(macKey, macData)
+		fmt.Printf("%s: %s\n", algo, fmtSpeed(macSize, time.Since(start)))
+	}
 
 	time.Sleep(1 * time.Second)
 	fmt.Println("\n\n===== Hash Functions =====")

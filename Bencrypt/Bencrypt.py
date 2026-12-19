@@ -28,18 +28,6 @@ def Clear(data: bytearray):
         memoryview(data)[:] = b"\x00" * len(data)
         DUMMY = None if DUMMY is data else data
 
-def SHA3256(data: bytes) -> bytes:
-    return hashlib.sha3_256(data).digest()
-
-def HMAC3256(key: bytes, data: bytes) -> bytes:
-    return hmac.new(key, data, hashlib.sha3_256).digest()
-
-def SHA3512(data: bytes) -> bytes:
-    return hashlib.sha3_512(data).digest()
-
-def HMAC3512(key: bytes, data: bytes) -> bytes:
-    return hmac.new(key, data, hashlib.sha3_512).digest()
-
 def genkey(data: bytes, lbl: str, size: int) -> bytes: # HMAC-SHA3-512
     key = hmac.new(data, lbl.encode('utf-8'), hashlib.sha3_512).digest()
     if size > len(key):
@@ -99,7 +87,39 @@ class Masker:
             left, right = right, new_left
         return right + left # re-order for odd length
 
-# ========== Hash Function Master ==========
+# ========== HashMac Function Master ==========
+class MacMaster:
+    def __init__(self, algo: str):
+        if algo not in ["sha3256", "sha3512"]:
+            raise ValueError(f"Unsupported algorithm: {algo}")
+        self.algo = algo
+
+    def Hash(self, data: bytes) -> bytes:
+        if self.algo == "sha3256":
+            return SHA3256(data)
+        elif self.algo == "sha3512":
+            return SHA3512(data)
+
+    def HMAC(self, key: bytes, data: bytes) -> bytes:
+        if self.algo == "sha3256":
+            return HMAC3256(key, data)
+        elif self.algo == "sha3512":
+            return HMAC3512(key, data)
+
+# ========== HashMac Functions ==========
+def SHA3256(data: bytes) -> bytes:
+    return hashlib.sha3_256(data).digest()
+
+def SHA3512(data: bytes) -> bytes:
+    return hashlib.sha3_512(data).digest()
+
+def HMAC3256(key: bytes, data: bytes) -> bytes:
+    return hmac.new(key, data, hashlib.sha3_256).digest()
+
+def HMAC3512(key: bytes, data: bytes) -> bytes:
+    return hmac.new(key, data, hashlib.sha3_512).digest()
+
+# ========== HashPW Function Master ==========
 class HashMaster:
     def __init__(self, algo: str, hashSize: int = 32, keySize: int = 32):
         if algo not in ["sha3", "arg2low", "arg2st"]:
@@ -125,7 +145,7 @@ class HashMaster:
         del master
         return pwStore, keyGen
     
-# ========== Hash Functions ==========
+# ========== HashPW Functions ==========
 def argon2low(pw: bytes, salt: bytes) -> bytes:
     return low_level.hash_secret_raw(secret=pw, salt=salt, time_cost=4, memory_cost=65536, parallelism=8, hash_len=64, type=low_level.Type.ID)
 

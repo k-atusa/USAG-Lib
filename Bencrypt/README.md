@@ -7,12 +7,18 @@ Encryption module that supports higher security margin than currently recommende
 You can reduce plaintext key exposure during idle time through memory masking.
 
 options
-- Hash: `sha3, arg2low, arg2st`
+- HashMAC: `sha3256, sha3512`
+- HashPW: `sha3, arg2low, arg2st`
 - Symmetric: `gcm1, gcmx1`
 - Asymmetric: `ecc1, pqc1`
 
 #### python
 ```py
+class MacMaster:
+    def __init__(algo: str) -> None
+    def Hash(data: bytes) -> bytes
+    def HMAC(key: bytes, data: bytes) -> bytes
+
 class HashMaster:
     def __init__(algo: str, hashSize: int = 32, keySize: int = 32) -> None
     def KDF(pw: bytes, salt: bytes) -> (bytes, bytes)
@@ -40,14 +46,16 @@ class Masker:
 
 def Random(size: int) -> bytes
 def Clear(data: bytearray) -> None
-def SHA3256(data: bytes) -> bytes
-def HMAC3256(key: bytes, data: bytes) -> bytes
-def SHA3512(data: bytes) -> bytes
-def HMAC3512(key: bytes, data: bytes) -> bytes
 ```
 
 #### javascript
 ```js
+class MacMaster {
+    constructor(algo: string)
+    function Hash(data: Uint8Array | string): Uint8Array
+    function HMAC(key: Uint8Array | string, data: Uint8Array | string): Uint8Array
+}
+
 class HashMaster {
     constructor(algo: string, hashSize: number = 32, keySize: number = 32)
     async function KDF(pw, salt): Promise<[Uint8Array, Uint8Array]>
@@ -79,14 +87,16 @@ class Masker {
 
 function Random(size: number): Uint8Array
 function Clear(data: Uint8Array)
-function SHA3256(data: Uint8Array | string): Uint8Array
-function HMAC3256(key: Uint8Array | string, data: Uint8Array | string): Uint8Array
-function SHA3512(data: Uint8Array | string): Uint8Array
-function HMAC3512(key: Uint8Array | string, data: Uint8Array | string): Uint8Array
 ```
 
 #### golang
 ```go
+struct MacMaster {
+    func Init(algo string) error
+    func Hash(data []byte) ([]byte, error)
+    func HMAC(key []byte, data []byte) ([]byte, error)
+}
+
 struct HashMaster {
     func Init(algo string, hashSize int, keySize int) error
     func KDF(pw []byte, salt []byte) ([]byte, []byte, error)
@@ -119,15 +129,17 @@ type Masker struct {
 
 func Random(size int) []byte
 func Clear(data []byte)
-func SHA3256(data []byte) []byte
-func HMAC3256(key []byte, data []byte) []byte
-func SHA3512(data []byte) []byte
-func HMAC3512(key []byte, data []byte) []byte
 ```
 
 #### java
 ```java
 class Bencrypt {
+    static class MacMaster {
+        MacMaster(String algo)
+        byte[] Hash(byte[] data)
+        byte[] HMAC(byte[] key, byte[] data)
+    }
+
     static class HashMaster {
         HashMaster(String algo, int hashSize, int keySize)
         HashMaster(String algo)
@@ -162,10 +174,6 @@ class Bencrypt {
     // Basic Functions
     byte[] Random(int size)
     static void Clear(byte[] data)
-    static byte[] SHA3256(byte[] data)
-    static byte[] HMAC3256(byte[] key, byte[] data)
-    static byte[] SHA3512(byte[] data)
-    static byte[] HMAC3512(byte[] key, byte[] data)
 }
 ```
 
@@ -177,7 +185,12 @@ class Bencrypt {
 - Mask long-lived byte arrays in memory
 - Using plaintext for short-lived variables like local variables with wiping is allowed
 
-#### Hash Functions
+#### HashMac Functions
+
+- Used for direct hash or message authentication
+- Conducts standard hash digest and HMAC
+
+#### HashPW Functions
 
 - Used for data validation and key derivation
 - Password (Low Entropy) + Salt (Stored for deterministic behavior) --(Hash/KDF)-> Master Secret (High Entropy) --(HMAC with different labels)-> Password Storage Hash, Session Key
@@ -197,9 +210,9 @@ class Bencrypt {
 
 #### SHA3
 
-- Supports SHA3-256/512. HashMaster and HMAC genkey is based on SHA3-512
-- It can be used for linking subsystems, not directly hashing raw password
-- Method `sha3` parameter: single SHA3-512
+- HMAC genkey is based on SHA3-512
+- MacMaster supports SHA3-256/512 and HashMaster supports SHA3-512
+- Method `sha3` parameter: single SHA3-512 (Use for linking subsystems, not directly hashing raw password)
 
 #### Argon2id
 
